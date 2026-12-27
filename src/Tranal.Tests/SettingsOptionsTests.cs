@@ -218,7 +218,11 @@ public class SettingsOptionsTests : IDisposable
 
         // Nome parecido, mas nao igual: e o que produz confianca media.
         key.SetValue("DisplayName", "Programa de Teste Tranal Helper");
-        key.SetValue("UninstallString", $"\"{Path.Combine(folder, "app.exe")}\" /x");
+        // O desinstalador fica em outra pasta: dentro desta, a entrada seria
+        // outro programa morando nela, e a guarda da pasta alheia a
+        // desmarcaria (SharedFolderTests).
+        var outraPasta = _temp.CreateSubFolder("Outra Pasta de Teste");
+        key.SetValue("UninstallString", $"\"{Path.Combine(outraPasta, "app.exe")}\" /x");
 
         return new InstalledProgram
         {
