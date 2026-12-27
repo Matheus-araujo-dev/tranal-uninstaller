@@ -1,4 +1,6 @@
 using System.Windows;
+using Tranal.Uninstaller.Core;
+using Tranal.Uninstaller.Core.Localization;
 using Tranal.Uninstaller.Core.Settings;
 
 namespace Tranal.Uninstaller.Ui;
@@ -73,4 +75,10 @@ public static class UserMessages
 
         return result == MessageBoxResult.Yes;
     }
+
+    /// <summary>
+    /// A pergunta propria da pasta que outro programa usa, com o nome dele.
+    /// </summary>
+    public static bool ConfirmShared(Window? owner, LeftoverItem item) =>
+        Confirm(owner, Loc.Get("Leftovers.Confirm.Shared", item.Path, string.Join(", ", item.SharedWith)));
 }

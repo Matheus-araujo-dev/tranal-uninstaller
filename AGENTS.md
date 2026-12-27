@@ -383,6 +383,11 @@ tinham pasta alheia marcada).
   liga depois da pergunta com o nome do outro programa. Sem isso,
   `RemoveLeftovers` recusa, e a pasta também não entra no backup. O modo
   rápido pula sempre; a CLI não tem como confirmar.
+- **A tela marca por `SharedFolderGuard.Mark`** e entrega ao motor o próprio
+  item da varredura. Refazer o `LeftoverItem` campo a campo perde a guarda, e a
+  pasta alheia sai (foi o que a revisão avançada fazia).
+- **O COM segue a mesma guarda:** só é desregistrada a DLL que vai mesmo sair
+  (`ComUnregister.LeavingDlls`). A que fica no disco continua registrada.
 - **O disco não é conferido:** disco desligado não prova que o programa saiu.
 - **A pasta do desinstalador só é candidata quando não há pasta de instalação
   registrada.**

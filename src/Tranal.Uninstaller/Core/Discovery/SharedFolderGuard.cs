@@ -57,6 +57,33 @@ public static class SharedFolderGuard
     }
 
     /// <summary>
+    /// Marca o item para remocao. A pasta que outro programa usa so e marcada
+    /// quando a pergunta propria dela volta com "sim".
+    /// </summary>
+    /// <param name="item">A sobra.</param>
+    /// <param name="confirm">A pergunta ao usuario, com o nome do outro programa.</param>
+    /// <returns>False quando o usuario recusou e o item continua desmarcado.</returns>
+    public static bool Mark(LeftoverItem item, Func<LeftoverItem, bool> confirm)
+    {
+        if (item.NeedsSharedConfirmation)
+        {
+            if (!confirm(item)) return false;
+
+            item.SharedConfirmed = true;
+        }
+
+        item.Selected = true;
+        return true;
+    }
+
+    /// <summary>Desmarca o item e esquece a confirmacao dada antes.</summary>
+    public static void Unmark(LeftoverItem item)
+    {
+        item.Selected = false;
+        item.SharedConfirmed = false;
+    }
+
+    /// <summary>
     /// Os instalados sem o programa que o usuario apontou na desinstalacao
     /// forcada: o alvo costuma continuar registrado, e nao pode contar como
     /// "outro" dentro da propria pasta.

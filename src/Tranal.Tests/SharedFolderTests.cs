@@ -2,6 +2,8 @@ using System.Text.Json;
 using Tranal.Uninstaller.Core;
 using Tranal.Uninstaller.Core.Automation;
 using Tranal.Uninstaller.Core.Discovery;
+using Tranal.Uninstaller.Core.Localization;
+using Tranal.Uninstaller.Core.Modules;
 using Xunit;
 
 namespace Tranal.Tests;
@@ -274,8 +276,101 @@ public class SharedFolderTests : IDisposable
         var arvore = RepoFiles.Read("src", "Tranal.Uninstaller", "Ui", "Shared", "LeftoversTree.xaml.cs");
         var assistente = RepoFiles.Read("src", "Tranal.Uninstaller", "Ui", "UninstallWizardWindow.xaml.cs");
 
-        Assert.Contains("item.NeedsSharedConfirmation", arvore);
-        Assert.Contains("Leftovers.Confirm.Shared", arvore);
+        var mensagens = RepoFiles.Read("src", "Tranal.Uninstaller", "Ui", "UserMessages.cs");
+
+        Assert.Contains("SharedFolderGuard.Mark(item", arvore);
+        Assert.Contains("UserMessages.ConfirmShared", arvore);
+        Assert.Contains("Leftovers.Confirm.Shared", mensagens);
         Assert.Contains("selected && !item.NeedsSharedConfirmation", assistente);
+    }
+
+    [Fact]
+    public void ARevisaoAvancadaMostraOOutroProgramaESoRemoveComAConfirmacao()
+    {
+        var pasta = _temp.CreateSubFolder("Alheia Zq Dois");
+        var arquivo = Path.Combine(pasta, "do-outro.txt");
+        File.WriteAllText(arquivo, "conteudo do outro programa");
+        var alvo = Programa("Alheia Zq Dois", pasta);
+        var outro = Programa("Vizinho Zq", desinstalador: $@"{pasta}\sub\unins000.exe");
+        var opcoes = new UninstallRemovalOptions { Backup = false, UseRecycleBin = false, DeferToNextRestart = false };
+
+        var sobras = LeftoverScanner.Scan(alvo, _moderado, null, new[] { alvo, outro });
+        var candidato = Assert.Single(
+            AdvancedUninstallReviewBuilder.Build(new TracedInstall { ProgramName = "Alheia Zq Dois" }, sobras).Unlogged,
+            c => c.Item.Path == pasta);
+
+        Assert.StartsWith(LeftoverLabels.UsedBy(new[] { "Vizinho Zq" }), candidato.Detail);
+
+        // "Nao" na pergunta: continua desmarcada. Marcada por fora, e recusada.
+        LeftoverItem? perguntado = null;
+        Assert.False(SharedFolderGuard.Mark(candidato.Item, i => { perguntado = i; return false; }));
+        Assert.Same(candidato.Item, perguntado);
+        Assert.False(candidato.Item.Selected);
+        candidato.Item.Selected = true;
+        Assert.Equal(RemovalStatus.Protected,
+            Assert.Single(UninstallEngine.RemoveLeftovers(new[] { candidato.Item }, opcoes).Outcomes).Status);
+        Assert.True(File.Exists(arquivo));
+
+        // Desmarcar esquece a confirmacao: marcar de novo pergunta de novo.
+        Assert.True(SharedFolderGuard.Mark(candidato.Item, _ => true));
+        SharedFolderGuard.Unmark(candidato.Item);
+        Assert.True(candidato.Item.NeedsSharedConfirmation);
+
+        Assert.True(SharedFolderGuard.Mark(candidato.Item, _ => true));
+        Assert.Equal(RemovalStatus.Removed,
+            Assert.Single(UninstallEngine.RemoveLeftovers(new[] { candidato.Item }, opcoes).Outcomes).Status);
+    }
+
+    [Fact]
+    public void OItemSemOutroProgramaEMarcadoSemPergunta()
+    {
+        var item = new LeftoverItem { Kind = "Pasta", Path = @"C:\Zq", Selected = false };
+
+        Assert.True(SharedFolderGuard.Mark(item, _ => throw new InvalidOperationException("nao devia perguntar")));
+        Assert.True(item.Selected);
+    }
+
+    [Fact]
+    public void AJanelaDeRevisaoEntregaOProprioItemAoMotor()
+    {
+        // Refazer o item campo a campo perdia a guarda, e a pasta alheia saia.
+        var revisao = RepoFiles.Read("src", "Tranal.Uninstaller", "Ui", "TracedReviewWindow.xaml.cs");
+
+        Assert.DoesNotContain("new LeftoverItem", revisao);
+        Assert.Contains("SharedFolderGuard.Mark(Item", revisao);
+        Assert.Contains("UserMessages.ConfirmShared", revisao);
+        Assert.Contains("row.Item?.NeedsSharedConfirmation != true", revisao);
+    }
+
+    [Fact]
+    public void SoEDesregistradaADllQueVaiMesmoSair()
+    {
+        const string propria = @"C:\Zq\App\bin\propria.dll";
+        const string alheia = @"C:\Zq\Loja\alheia.dll";
+        const string desmarcada = @"C:\Zq\Fica\desmarcada.dll";
+        const string solta = @"C:\Zq\Solta\solta.dll";
+        const string parecida = @"C:\Zq\App2\parecida.dll";
+        const string sistema = @"C:\Windows\System32\zq.dll";
+        var loja = new LeftoverItem { Kind = "Pasta", Path = @"C:\Zq\Loja", SharedWith = new[] { "Outro Zq" } };
+        var sobras = new[]
+        {
+            new LeftoverItem { Kind = "Pasta", Path = @"C:\Zq\App\" },
+            loja,
+            new LeftoverItem { Kind = "Pasta", Path = @"C:\Zq\Fica", Selected = false },
+            new LeftoverItem { Kind = "Arquivo", Path = solta },
+            new LeftoverItem { Kind = "Pasta", Path = Environment.SystemDirectory },
+        };
+        var dlls = new[] { propria, alheia, desmarcada, solta, parecida, sistema };
+
+        Assert.Equal(new[] { propria, solta }, ComUnregister.LeavingDlls(dlls, sobras));
+        Assert.Empty(ComUnregister.LeavingDlls(dlls, null));
+
+        // O tipo de arquivo preservado nas preferencias fica no disco.
+        var preserva = new FileTypeFilter(new[] { RemovalFileKind.Library });
+        Assert.Equal(new[] { propria }, ComUnregister.LeavingDlls(dlls, sobras, preserva));
+
+        // Com a confirmacao propria a pasta sai, e a DLL dela sai junto.
+        loja.SharedConfirmed = true;
+        Assert.Contains(alheia, ComUnregister.LeavingDlls(dlls, sobras));
     }
 }

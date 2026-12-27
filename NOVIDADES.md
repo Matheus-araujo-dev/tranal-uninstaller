@@ -6,6 +6,9 @@
   dele. Antes, remover um jogo da Steam marcava a pasta inteira da Steam.
 - Para apagar mesmo assim, é preciso marcar a caixa do item e confirmar a
   pergunta. "Marcar todos" e o modo rápido deixam essa pasta de fora.
+- A revisão avançada dos programas monitorados segue a mesma regra.
+- Os componentes COM que ficam no disco continuam registrados: só é
+  desregistrado o que vai mesmo ser apagado.
 
 ## Distribuição no padrão dos apps Tranal
 

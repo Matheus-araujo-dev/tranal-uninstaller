@@ -1,3 +1,4 @@
+using Tranal.Uninstaller.Core.Localization;
 using Tranal.Uninstaller.Core.Modules;
 
 namespace Tranal.Uninstaller.Core.Automation;
@@ -123,7 +124,7 @@ public static class AdvancedUninstallReviewBuilder
                 {
                     Item = candidate,
                     Reason = AdvancedUninstallReason.InsideLoggedItem,
-                    Detail = "Este item esta dentro de algo que o log ja registrou.",
+                    Detail = Explain(candidate, "Este item esta dentro de algo que o log ja registrou."),
                     RelatedEntry = parent,
                 });
                 continue;
@@ -135,8 +136,8 @@ public static class AdvancedUninstallReviewBuilder
             {
                 Item = candidate,
                 Reason = AdvancedUninstallReason.NotLogged,
-                Detail = "O instalador nao registrou este item durante a instalacao, "
-                    + "entao ele nao faz parte do log que sera apagado.",
+                Detail = Explain(candidate, "O instalador nao registrou este item durante a instalacao, "
+                    + "entao ele nao faz parte do log que sera apagado."),
             });
         }
 
@@ -146,6 +147,13 @@ public static class AdvancedUninstallReviewBuilder
             Logged = logged,
         };
     }
+
+    /// <summary>
+    /// A frase da tela. Quando outro programa usa a pasta, o nome dele vem
+    /// primeiro: e o que decide se ela pode sair.
+    /// </summary>
+    private static string Explain(LeftoverItem item, string text) =>
+        item.SharedWith.Count == 0 ? text : $"{LeftoverLabels.UsedBy(item.SharedWith)} · {text}";
 
     /// <summary>
     /// Procura a entrada do log que e exatamente este caminho.
