@@ -1285,8 +1285,13 @@ public partial class UninstallWizardWindow : Window
     /// <summary>Altera a marcacao de todos os itens da lista de sobras.</summary>
     private void SetAllSelected(bool selected)
     {
+        // A pasta que outro programa usa fica de fora do "marcar todos": ela
+        // so e marcada na propria caixa, com a confirmacao dela.
         foreach (var item in _leftovers)
-            item.Selected = selected;
+        {
+            if (!selected) item.SharedConfirmed = false;
+            item.Selected = selected && !item.NeedsSharedConfirmation;
+        }
 
         // LeftoverItem nao avisa mudancas de propriedade: o refresh refaz as
         // ligacoes da lista para as caixas de marcacao acompanharem a escolha.

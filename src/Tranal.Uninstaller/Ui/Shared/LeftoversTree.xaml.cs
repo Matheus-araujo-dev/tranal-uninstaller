@@ -125,6 +125,20 @@ public partial class LeftoversTree : UserControl
         };
         caixa.Checked += (_, _) =>
         {
+            // A pasta que outro programa usa pede a confirmacao dela, com o
+            // nome do outro na pergunta.
+            if (item.NeedsSharedConfirmation)
+            {
+                var pergunta = Loc.Get("Leftovers.Confirm.Shared", item.Path, string.Join(", ", item.SharedWith));
+                if (!UserMessages.Confirm(Window.GetWindow(this), pergunta))
+                {
+                    caixa.IsChecked = false;
+                    return;
+                }
+
+                item.SharedConfirmed = true;
+            }
+
             item.Selected = true;
             SelectionChanged?.Invoke(this, EventArgs.Empty);
         };
@@ -132,6 +146,7 @@ public partial class LeftoversTree : UserControl
         caixa.Unchecked += (_, _) =>
         {
             item.Selected = false;
+            item.SharedConfirmed = false;
             SelectionChanged?.Invoke(this, EventArgs.Empty);
         };
         Grid.SetColumn(caixa, 0);

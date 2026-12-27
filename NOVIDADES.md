@@ -1,5 +1,12 @@
 # Novidades
 
+## Remover um programa não marca mais a pasta de outro
+
+- A pasta em que outro programa instalado mora aparece desmarcada, com o nome
+  dele. Antes, remover um jogo da Steam marcava a pasta inteira da Steam.
+- Para apagar mesmo assim, é preciso marcar a caixa do item e confirmar a
+  pergunta. "Marcar todos" e o modo rápido deixam essa pasta de fora.
+
 ## Distribuição no padrão dos apps Tranal
 
 - Cada PR mesclado publica uma versão nova (`vX.Y.Z`, a maior tag + 1), com o

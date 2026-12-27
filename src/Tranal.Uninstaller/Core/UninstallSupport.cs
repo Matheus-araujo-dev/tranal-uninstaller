@@ -122,6 +122,13 @@ public enum LeftoverReason
     /// e sobra do sistema, e o Tranal pergunta antes de incluir.
     /// </summary>
     WindowsUpdateFolder,
+
+    /// <summary>
+    /// Outro programa instalado mora na pasta, ou abaixo dela: apagar a pasta
+    /// quebraria o outro. E motivo CONTRA a remocao, e por isso o item nunca
+    /// vem marcado.
+    /// </summary>
+    UsedByOtherProgram,
 }
 
 public sealed class LeftoverItem
@@ -169,6 +176,25 @@ public sealed class LeftoverItem
     /// E o sinal do aviso "as pastas abaixo podem conter dados do usuario".
     /// </summary>
     public bool MayContainUserData { get; init; }
+
+    /// <summary>
+    /// Os OUTROS programas instalados que moram na pasta ou abaixo dela.
+    /// Vazio quando a pasta e so do programa removido.
+    /// </summary>
+    public IReadOnlyList<string> SharedWith { get; init; } = Array.Empty<string>();
+
+    /// <summary>
+    /// True quando o usuario confirmou, para ESTE item, que quer apagar a
+    /// pasta mesmo com outro programa dentro. Marcar a caixa ou usar "marcar
+    /// todos" nao conta como confirmacao.
+    /// </summary>
+    public bool SharedConfirmed { get; set; }
+
+    /// <summary>
+    /// True quando a pasta e de mais alguem e ninguem confirmou: a remocao
+    /// recusa o item mesmo que ele chegue marcado.
+    /// </summary>
+    public bool NeedsSharedConfirmation => SharedWith.Count > 0 && !SharedConfirmed;
 }
 
 /// <summary>
@@ -609,9 +635,14 @@ public static class LeftoverScanner
     /// ANTES do desinstalador nativo: e ele que permite dizer que um item
     /// e sobra de verdade, e nao apenas uma pasta cujo nome se parece com o
     /// do programa. Sem o log, a varredura continua funcionando pelo nome.
+    ///
+    /// O <paramref name="installed"/> e a lista de programas instalados,
+    /// usada para nao marcar a pasta de outro programa. Sem ela, a varredura
+    /// le o registro: quem chama nao tem como esquecer a conferencia.
     /// </summary>
     public static List<LeftoverItem> Scan(
-        InstalledProgram program, LeftoverScanOptions options, MsiInstallLog? installLog = null)
+        InstalledProgram program, LeftoverScanOptions options, MsiInstallLog? installLog = null,
+        IReadOnlyList<InstalledProgram>? installed = null)
     {
         var items = new List<LeftoverItem>();
 
@@ -717,6 +748,10 @@ public static class LeftoverScanner
             }
         }
 
+        // A pasta que outro programa instalado usa perde a marca, e isso vem
+        // DEPOIS do "marcar todos": a opcao nao pode marca-la de volta.
+        result = Discovery.SharedFolderGuard.Apply(result, program, installed);
+
         // Itens protegidos pela lista de exclusoes nao aparecem: nem para o
         // usuario duvidar deles, nem para ele marcar e remover.
         var filtrados = ExcludeList.Current.ApplyTo(result);
@@ -739,7 +774,8 @@ public static class LeftoverScanner
     /// estiver relacionado ao nome informado.
     /// </summary>
     public static List<LeftoverItem> ScanForced(
-        string path, LeftoverScanOptions options)
+        string path, LeftoverScanOptions options,
+        IReadOnlyList<InstalledProgram>? installed = null)
     {
         var full = PathUtil.Normalize(path);
         if (full.Length == 0) return new List<LeftoverItem>();
@@ -818,7 +854,11 @@ public static class LeftoverScanner
         }
         catch { }
 
-        items.AddRange(Scan(synthetic, options));
+        // O programa apontado continua registrado, e nao conta como "outro".
+        var outros = Discovery.SharedFolderGuard.WithoutTarget(
+            full, installed ?? Discovery.SharedFolderGuard.ReadInstalled());
+
+        items.AddRange(Scan(synthetic, options, null, outros));
 
         var result = Deduplicate(items);
 
@@ -832,6 +872,10 @@ public static class LeftoverScanner
                 item.Selected = true;
             }
         }
+
+        // Apontar a pasta nao e saber que ha outro programa dentro dela: o
+        // alvo e o que acabou de ser marcado passam pela mesma guarda.
+        result = Discovery.SharedFolderGuard.Apply(result, synthetic, outros);
 
         // Um alvo que esteja na lista de exclusoes nao aparece e nao pode ser
         // removido: a protecao vale mesmo quando o caminho foi digitado a mao.
@@ -861,14 +905,22 @@ public static class LeftoverScanner
                 .First())
             .ToList();
 
-    /// <summary>Pastas candidatas: a registrada e a pasta do executavel de desinstalacao.</summary>
-    private static IEnumerable<string> CandidateInstallFolders(InstalledProgram program)    {
+    /// <summary>
+    /// Pastas candidatas: a registrada ou, so quando nao ha nenhuma, a pasta
+    /// do executavel de desinstalacao.
+    ///
+    /// O desinstalador pode ser de outro programa (o dos jogos da Steam e o
+    /// <c>steam.exe</c>): com a pasta registrada em maos, ele nao diz nada
+    /// sobre onde o programa mora.
+    /// </summary>
+    internal static IEnumerable<string> CandidateInstallFolders(InstalledProgram program)
+    {
         var result = new List<string>();
         if (!string.IsNullOrWhiteSpace(program.InstallLocation))
             result.Add(program.InstallLocation.Trim().Trim('"'));
 
         var exe = ProgramScanner.ExtractExecutablePath(program.UninstallString);
-        if (exe.Length > 0)
+        if (result.Count == 0 && exe.Length > 0)
         {
             try
             {
@@ -1643,7 +1695,9 @@ public static class UninstallEngine
         if (!opts.Backup)
             return new Recovery.LeftoverBackupResult { Ok = false, Message = "o backup esta desligado nas preferencias" };
 
-        var lista = items?.Where(i => i.Selected).ToList() ?? new List<LeftoverItem>();
+        // A pasta alheia sem confirmacao nao sera removida: copia-la encheria
+        // o disco a toa.
+        var lista = items?.Where(i => i.Selected && !i.NeedsSharedConfirmation).ToList() ?? new List<LeftoverItem>();
         if (lista.Count == 0)
             return new Recovery.LeftoverBackupResult { Ok = false, Message = "nao ha sobras para guardar" };
 
@@ -1680,13 +1734,18 @@ public static class UninstallEngine
 
         var outcomes = new List<RemovalOutcome>();
 
+        // A pasta alheia sem confirmacao e recusada em RemoveOne: ela tambem
+        // nao entra no backup e os processos do outro programa nao sao
+        // encerrados.
+        var removable = selected.Where(i => !i.NeedsSharedConfirmation).ToList();
+
         // O backup e feito ANTES de qualquer remocao: e o que permite devolver
         // ao sistema tudo o que for excluido (equivalente ao Gerenciador de
         // Backups do Revo Uninstaller Pro).
         RestorePoint? point = null;
-        if (opts.Backup && selected.Count > 0)
+        if (opts.Backup && removable.Count > 0)
         {
-            point = CreateRestorePoint(selected, opts);
+            point = CreateRestorePoint(removable, opts);
         }
 
         // O backup completo do registro foi criado ANTES do desinstalador
@@ -1700,9 +1759,9 @@ public static class UninstallEngine
         // item protegido seria tocar no item protegido. O item continua na
         // lista e o motor o recusa na remocao — mas o processo nao pode ser
         // encerrado por baixo dos panos.
-        if (opts.KillRunningProcesses && selected.Count > 0)
+        if (opts.KillRunningProcesses && removable.Count > 0)
         {
-            var killable = selected
+            var killable = removable
                 .Where(i => !ExcludeList.Current.Contains(i.Kind, i.Path))
                 .ToList();
 
@@ -2047,6 +2106,12 @@ public static class UninstallEngine
             // lista de exclusoes e a ultima palavra: o item nao e removido.
             if (ExcludeList.Current.Contains(item.Kind, item.Path))
                 return Fail(item, RemovalStatus.Protected, "item na lista de exclusões");
+
+            // A pasta de outro programa so sai com a confirmacao propria: o
+            // item pode chegar marcado por um "marcar todos".
+            if (item.NeedsSharedConfirmation)
+                return Fail(item, RemovalStatus.Protected,
+                            $"pasta usada também por {string.Join(", ", item.SharedWith)}");
 
             // A guarda do arquivo pessoal: um documento, uma foto ou um video
             // do usuario nao e sobra do programa. A REGRA esta no modulo

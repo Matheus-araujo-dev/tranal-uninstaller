@@ -372,6 +372,7 @@
     "Common.Reason.ProcessTermination":  "É o encerramento de um processo do programa",
     "Common.Reason.InstallerLog":  "O instalador do programa registrou este item e ele sobrou",
     "Common.Reason.StartupEntry":  "É uma inicialização do Windows que aponta para o programa",
+    "Common.Reason.UsedByOtherProgram":  "Outro programa instalado também usa esta pasta",
     "Advisory.Title.SharedInstallLocation":  "Atenção: outros programas na mesma pasta",
     "Advisory.Title.SystemComponent":  "Atenção: componente do sistema",
     "Advisory.Title.UserData":  "Atenção: dados do usuário",
@@ -1679,6 +1680,8 @@
     "Monitor.Column.Size":  "Tamanho" ,
 
     "Leftover.SizeNotMeasured":  "tamanho não medido",
+    "Leftover.UsedBy":  "usada também por: {0}",
+    "Leftovers.Confirm.Shared":  "A pasta \"{0}\" também é usada por: {1}.\n\nApagar esta pasta pode estragar esses programas. Quer mesmo marcá-la para remoção?",
     "Wizard.Step4.ExportXml":  "Exportar lista (XML)", 
     "Wizard.ExportLeftoversTitle":  "Salvar a lista de sobras", 
     "Wizard.ExportLeftoversFilter":  "Lista de sobras (*.xml)|*.xml|Todos os arquivos (*.*)|*.*", 

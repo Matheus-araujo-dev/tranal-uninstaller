@@ -372,6 +372,7 @@
     "Common.Reason.ProcessTermination":  "It is the termination of a program process",
     "Common.Reason.InstallerLog":  "The program's own installer registered this item and it was left behind",
     "Common.Reason.StartupEntry":  "It is a Windows startup entry that points to the program",
+    "Common.Reason.UsedByOtherProgram":  "Another installed program also uses this folder",
     "Advisory.Title.SharedInstallLocation":  "Warning: other programs in the same folder",
     "Advisory.Title.SystemComponent":  "Warning: system component",
     "Advisory.Title.UserData":  "Warning: user data",
@@ -1679,6 +1680,8 @@
     "Monitor.Column.Size":  "Size" ,
 
     "Leftover.SizeNotMeasured":  "size not measured",
+    "Leftover.UsedBy":  "also used by: {0}",
+    "Leftovers.Confirm.Shared":  "The folder \"{0}\" is also used by: {1}.\n\nDeleting it may break those programs. Do you really want to mark it for removal?",
     "Wizard.Step4.ExportXml":  "Export list (XML)", 
     "Wizard.ExportLeftoversTitle":  "Save the leftovers list", 
     "Wizard.ExportLeftoversFilter":  "Leftovers list (*.xml)|*.xml|All files (*.*)|*.*", 
