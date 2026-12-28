@@ -10,6 +10,13 @@
 - Os componentes COM que ficam no disco continuam registrados: só é
   desregistrado o que vai mesmo ser apagado.
 
+## O ponto de restauração agora é criado de verdade
+
+- A opção de criar um ponto de restauração antes de desinstalar não criava
+  nada. Agora ela pede o ponto ao Windows e confere se ele apareceu.
+- Se o Windows não criar, o app avisa. Isso acontece com a restauração do
+  sistema desativada ou quando já houve um ponto nas últimas 24 horas.
+
 ## Distribuição no padrão dos apps Tranal
 
 - Cada PR mesclado publica uma versão nova (`vX.Y.Z`, a maior tag + 1), com o
