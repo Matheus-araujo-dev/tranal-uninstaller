@@ -133,56 +133,77 @@ public static class SharedReferenceCounter
     private static bool Referencia(InstalledProgram programa, string alvo)
     {
         var pasta = Normalizar(programa.InstallLocation);
-        if (pasta.Length > 0 && EstaDentro(alvo, pasta)) return true;
+        if (pasta.Length > 0 && IsInside(alvo, pasta)) return true;
 
-        foreach (var comando in new[] { programa.UninstallString, programa.QuietUninstallString, programa.DisplayIcon })
+        foreach (var arquivo in Arquivos(programa))
         {
-            if (string.IsNullOrWhiteSpace(comando)) continue;
-
-            var exe = ExtrairExecutavel(comando);
-            if (exe.Length == 0) continue;
-
-            var exeNormalizado = Normalizar(exe);
-            if (exeNormalizado.Length == 0) continue;
-
-            if (EstaDentro(exeNormalizado, alvo)) return true;
-            if (EstaDentro(alvo, exeNormalizado)) return true;
+            if (IsInside(arquivo, alvo)) return true;
+            if (IsInside(alvo, arquivo)) return true;
         }
 
         return false;
     }
 
     /// <summary>
+    /// True quando o programa mora na pasta ou abaixo dela: a pasta de
+    /// instalacao, o desinstalador ou o icone dele estao la dentro.
+    ///
+    /// E mais estreito que <see cref="Analyze(string?, IEnumerable{InstalledProgram}?)"/>,
+    /// que tambem conta quem mora ACIMA do caminho: apagar a pasta de um jogo
+    /// nao quebra a loja em volta dele.
+    /// </summary>
+    /// <param name="programa">O programa instalado.</param>
+    /// <param name="pasta">A pasta que se quer apagar.</param>
+    internal static bool LivesIn(InstalledProgram programa, string pasta)
+    {
+        var alvo = Normalizar(pasta);
+
+        return !string.IsNullOrWhiteSpace(programa.DisplayName)
+            && Arquivos(programa).Prepend(Normalizar(programa.InstallLocation)).Any(c => IsInside(c, alvo));
+    }
+
+    /// <summary>
+    /// Os arquivos que o registro do programa cita: o desinstalador, o
+    /// desinstalador silencioso e o icone.
+    ///
+    /// So entram caminhos completos: "MsiExec.exe" sozinho seria resolvido
+    /// contra a pasta atual do Tranal.
+    /// </summary>
+    private static IEnumerable<string> Arquivos(InstalledProgram programa) =>
+        new[]
+        {
+            ProgramScanner.ExtractExecutablePath(programa.UninstallString),
+            ProgramScanner.ExtractExecutablePath(programa.QuietUninstallString),
+            SemIndice(programa.DisplayIcon),
+        }
+        .Select(c => Environment.ExpandEnvironmentVariables(c))
+        .Where(c => Path.IsPathFullyQualified(c))
+        .Select(Normalizar);
+
+    /// <summary>
+    /// O caminho do icone sem o indice do recurso: "C:\App\app.ico,0" vira
+    /// "C:\App\app.ico".
+    /// </summary>
+    private static string SemIndice(string icone)
+    {
+        var texto = icone.Trim();
+        var virgula = texto.LastIndexOf(',');
+        if (virgula > 0 && int.TryParse(texto[(virgula + 1)..], out _)) texto = texto[..virgula];
+
+        return texto.Trim().Trim('"');
+    }
+
+    /// <summary>
     /// True quando <paramref name="caminho"/> esta dentro de
     /// <paramref name="pasta"/>.
     /// </summary>
-    private static bool EstaDentro(string caminho, string pasta)
+    internal static bool IsInside(string caminho, string pasta)
     {
         if (caminho.Length == 0 || pasta.Length == 0) return false;
 
         if (caminho.Equals(pasta, StringComparison.OrdinalIgnoreCase)) return true;
 
         return caminho.StartsWith(pasta.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase);
-    }
-
-    /// <summary>
-    /// Extrai o executavel de uma linha de comando, entre aspas ou solto.
-    /// </summary>
-    private static string ExtrairExecutavel(string comando)
-    {
-        var texto = comando.Trim();
-
-        if (texto.StartsWith("\"", StringComparison.Ordinal))
-        {
-            var fim = texto.IndexOf('"', 1);
-            return fim > 1 ? texto[1..fim] : texto.Trim('"');
-        }
-
-        // Sem aspas, o executavel e o primeiro token: um caminho de programa
-        // com espaco sem aspas e um caso que o proprio Windows trata mal, e
-        // nao vale a pena adivinhar.
-        var espaco = texto.IndexOf(' ');
-        return espaco > 0 ? texto[..espaco] : texto;
     }
 
     /// <summary>

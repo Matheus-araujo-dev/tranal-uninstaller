@@ -146,12 +146,16 @@ public static class SoftwareHealth
         if (!enabled) yield break;
 
         var options = LeftoverScanOptions.Default;
+
+        // Lida uma vez so: a guarda da pasta alheia precisa da lista completa.
+        var instalados = Discovery.SharedFolderGuard.ReadInstalled();
+
         foreach (var program in programs)
         {
             List<LeftoverItem> items;
             try
             {
-                items = LeftoverScanner.Scan(program, options);
+                items = LeftoverScanner.Scan(program, options, null, instalados);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

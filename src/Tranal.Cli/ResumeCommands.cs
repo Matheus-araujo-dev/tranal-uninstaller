@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Tranal.Uninstaller.Core;
 using Tranal.Uninstaller.Core.Automation;
+using Tranal.Uninstaller.Core.Discovery;
 
 namespace Tranal.Cli;
 
@@ -85,7 +86,11 @@ public static class ResumeCommands
             return descartou ? 0 : 1;
         }
 
-        var itens = UninstallResume.ReadItems(sessao);
+        // A sessao pode ter sido gravada antes da guarda da pasta alheia, ou
+        // antes de outro programa ser instalado: a conferencia e refeita.
+        var itens = SharedFolderGuard.Apply(
+            UninstallResume.ReadItems(sessao),
+            new InstalledProgram { DisplayName = sessao.ProgramName });
         if (itens.Count == 0)
         {
             Console.Error.WriteLine($"A sessao '{sessao.Id}' nao tem itens para retomar.");

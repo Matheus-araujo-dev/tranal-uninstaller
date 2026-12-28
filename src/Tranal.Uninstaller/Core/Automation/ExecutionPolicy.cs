@@ -139,7 +139,8 @@ public static class ExecutionPolicy
     /// mostrada na tela nao pode ser a unica protecao do que fica de fora.
     ///
     /// A regra: sai tudo que a varredura marcou, MENOS o que pode conter
-    /// dado do usuario (documento, foto, trabalho). O que fica de fora nao e
+    /// dado do usuario (documento, foto, trabalho) e a pasta em que outro
+    /// programa instalado mora. O que fica de fora nao e
     /// "sobra" — e conteudo de quem esta usando o computador, e no modo
     /// rapido ninguem olhou item por item antes de apagar.
     ///
@@ -155,6 +156,7 @@ public static class ExecutionPolicy
         return leftovers
             .Where(i => i is not null && i.Selected)
             .Where(i => !i.MayContainUserData && !UninstallAdvisories.IsUserDataFolder(i.Path))
+            .Where(i => i.SharedWith.Count == 0)
             .ToList();
     }
 

@@ -367,6 +367,31 @@ isso nunca são decididos separados:
 - **O motivo não é um botão de remoção.** Só a confiança alta entra marcada
   para remoção; o motivo é informação, e não muda a regra de seleção.
 
+## A pasta que outro programa usa (regra do núcleo)
+
+Uma pasta em que **outro** programa instalado mora nunca vem marcada. O caso
+medido: o desinstalador dos jogos da Steam é o próprio `steam.exe`, e remover
+um jogo marcava a pasta inteira da Steam (8 de 99 programas desta máquina
+tinham pasta alheia marcada).
+
+- A regra mora em `Core/Discovery/SharedFolderGuard.cs`, e quem diz que um
+  programa mora na pasta é `SharedReferenceCounter.LivesIn`: só conta quem
+  está **na pasta ou abaixo dela**. Quem está acima não bloqueia.
+- **A guarda é a última a mexer na marcação** em `LeftoverScanner.Scan` e
+  `ScanForced`: "marcar todos" não pode desfazê-la.
+- **Marcar não é confirmar.** O item só sai com `SharedConfirmed`, que a tela
+  liga depois da pergunta com o nome do outro programa. Sem isso,
+  `RemoveLeftovers` recusa, e a pasta também não entra no backup. O modo
+  rápido pula sempre; a CLI não tem como confirmar.
+- **A tela marca por `SharedFolderGuard.Mark`** e entrega ao motor o próprio
+  item da varredura. Refazer o `LeftoverItem` campo a campo perde a guarda, e a
+  pasta alheia sai (foi o que a revisão avançada fazia).
+- **O COM segue a mesma guarda:** só é desregistrada a DLL que vai mesmo sair
+  (`ComUnregister.LeavingDlls`). A que fica no disco continua registrada.
+- **O disco não é conferido:** disco desligado não prova que o programa saiu.
+- **A pasta do desinstalador só é candidata quando não há pasta de instalação
+  registrada.**
+
 ## Atribuição pela cadeia de desinstalação (regra do núcleo)
 
 A varredura de sobras casa por **nome**; a cadeia do instalador casa por

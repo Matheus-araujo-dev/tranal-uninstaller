@@ -62,7 +62,7 @@
                                    TextTrimming="CharacterEllipsis" />
                         <TextBlock Grid.Column="3" Margin="6,0,0,0" Text="{Binding Decisao}"
                                    TextTrimming="CharacterEllipsis" />
-                        <TextBlock Grid.Column="4" Margin="6,0,0,0" Text="{Binding Motivo}"
+                        <TextBlock Grid.Column="4" Margin="6,0,0,0" Text="{Binding Motivo}" ToolTip="{Binding Motivo}"
                                    Foreground="{DynamicResource TextDimBrush}"
                                    TextTrimming="CharacterEllipsis" />
                     </Grid>

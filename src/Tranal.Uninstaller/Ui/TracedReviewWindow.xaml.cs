@@ -6,6 +6,7 @@ using System.Linq;
 using System.Windows;
 using Tranal.Uninstaller.Core;
 using Tranal.Uninstaller.Core.Automation;
+using Tranal.Uninstaller.Core.Discovery;
 using Tranal.Uninstaller.Core.Localization;
 using Tranal.Uninstaller.Core.Modules;
 
@@ -118,6 +119,7 @@ public partial class TracedReviewWindow : Window
                 advanced: true)
             {
                 Item = candidate.Item,
+                Confirm = item => UserMessages.ConfirmShared(this, item),
             };
 
             row.PropertyChanged += Row_PropertyChanged;
@@ -151,10 +153,17 @@ public partial class TracedReviewWindow : Window
         SubtitleText.Text = Loc.Get("Mod.Review.Summary", remove, _rows.Count - remove);
     }
 
-    /// <summary>Marca tudo para remover.</summary>
+    /// <summary>
+    /// Marca tudo para remover, menos a pasta que outro programa usa: ela so
+    /// e marcada na propria caixa, com a pergunta dela.
+    /// </summary>
     private void SelectAllButton_Click(object sender, RoutedEventArgs e)
     {
-        foreach (var row in _rows) row.Selected = true;
+        foreach (var row in _rows)
+        {
+            if (row.Item?.NeedsSharedConfirmation != true) row.Selected = true;
+        }
+
         UpdateSummary();
     }
 
@@ -202,20 +211,15 @@ public partial class TracedReviewWindow : Window
         return UninstallEngine.RemoveLeftovers(review.Leftovers);
     }
 
-    /// <summary>Entrega ao motor canonico os candidatos marcados.</summary>
+    /// <summary>
+    /// Entrega ao motor canonico os candidatos marcados. Vai o proprio item da
+    /// varredura: refaze-lo campo a campo perderia a guarda da pasta alheia.
+    /// </summary>
     private static RemovalReport RemoveAdvanced(List<ReviewRow> marked)
     {
         var items = marked
             .Where(r => r.Item is not null)
-            .Select(r => new LeftoverItem
-            {
-                Kind = r.Item!.Kind,
-                Path = r.Item.Path,
-                Detail = r.Item.Detail,
-                Selected = true,
-                Confidence = r.Item.Confidence,
-                Reason = r.Item.Reason,
-            })
+            .Select(r => r.Item!)
             .ToList();
 
         return UninstallEngine.RemoveLeftovers(items);
@@ -257,6 +261,9 @@ public partial class TracedReviewWindow : Window
         /// <summary>O candidato achado na varredura (revisao do Advanced Uninstall).</summary>
         public LeftoverItem? Item { get; init; }
 
+        /// <summary>A pergunta da pasta que outro programa usa.</summary>
+        public Func<LeftoverItem, bool> Confirm { get; init; } = _ => false;
+
         /// <summary>True quando o item entra no plano de remocao.</summary>
         public bool Selected
         {
@@ -264,6 +271,15 @@ public partial class TracedReviewWindow : Window
             set
             {
                 if (_selected == value) return;
+
+                if (Item is not null && !value) SharedFolderGuard.Unmark(Item);
+
+                if (Item is not null && value && !SharedFolderGuard.Mark(Item, Confirm))
+                {
+                    // Recusada: a caixa volta a ficar desmarcada.
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Selected)));
+                    return;
+                }
 
                 _selected = value;
                 Decisao = DecisionText(value, Advanced);

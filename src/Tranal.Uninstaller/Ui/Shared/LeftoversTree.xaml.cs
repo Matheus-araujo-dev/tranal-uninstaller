@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Tranal.Uninstaller.Core;
+using Tranal.Uninstaller.Core.Discovery;
 using Tranal.Uninstaller.Core.Localization;
 using Tranal.Uninstaller.Core.Management;
 using Tranal.Uninstaller.Core.Tools;
@@ -125,13 +126,20 @@ public partial class LeftoversTree : UserControl
         };
         caixa.Checked += (_, _) =>
         {
-            item.Selected = true;
+            // A pasta que outro programa usa pede a confirmacao dela, com o
+            // nome do outro na pergunta.
+            if (!SharedFolderGuard.Mark(item, i => UserMessages.ConfirmShared(Window.GetWindow(this), i)))
+            {
+                caixa.IsChecked = false;
+                return;
+            }
+
             SelectionChanged?.Invoke(this, EventArgs.Empty);
         };
 
         caixa.Unchecked += (_, _) =>
         {
-            item.Selected = false;
+            SharedFolderGuard.Unmark(item);
             SelectionChanged?.Invoke(this, EventArgs.Empty);
         };
         Grid.SetColumn(caixa, 0);

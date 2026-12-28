@@ -191,14 +191,14 @@ public sealed class Lote34FeatureTests : IDisposable
     public void ODesregistroDeComPorPastaExiste()
     {
         // Pasta vazia: nada esta registrado a partir dela.
-        Assert.Empty(ComUnregister.UnregisterFolder(_temporaria));
+        Assert.Empty(ComUnregister.UnregisterFolder(_temporaria, null));
 
         // Pasta que nao existe: o mesmo.
-        Assert.Empty(ComUnregister.UnregisterFolder(Path.Combine(_temporaria, "nao-existe")));
+        Assert.Empty(ComUnregister.UnregisterFolder(Path.Combine(_temporaria, "nao-existe"), null));
 
         // Caminho vazio: o mesmo.
-        Assert.Empty(ComUnregister.UnregisterFolder(null));
-        Assert.Empty(ComUnregister.UnregisterFolder(""));
+        Assert.Empty(ComUnregister.UnregisterFolder(null, null));
+        Assert.Empty(ComUnregister.UnregisterFolder("", null));
     }
 
     /// <summary>
@@ -237,11 +237,11 @@ public sealed class Lote34FeatureTests : IDisposable
         var codigo = RepoFiles.Read("src", "Tranal.Uninstaller", "Ui", "UninstallWizardWindow.xaml.cs");
 
         var metodo = Corpo(codigo, "RemoveAsync");
-        Assert.Contains("DesregistrarCom()", metodo, System.StringComparison.Ordinal);
+        Assert.Contains("DesregistrarCom(options.FileTypeFilter)", metodo, System.StringComparison.Ordinal);
 
         // A regra mora no nucleo: a tela so consome o metodo de alto nivel.
         var consulta = Corpo(codigo, "DesregistrarCom");
-        Assert.Contains("ComUnregister.UnregisterFolder", consulta, System.StringComparison.Ordinal);
+        Assert.Contains("ComUnregister.UnregisterFolder(pasta, _leftovers,", consulta, System.StringComparison.Ordinal);
 
         var nucleo = RepoFiles.Read("src", "Tranal.Uninstaller", "Core", "Automation", "ComUnregister.cs");
         Assert.Contains("public static IReadOnlyList<KeyValuePair<string, ManagementResult>> UnregisterFolder",

@@ -495,7 +495,7 @@ public static class Program
             Console.WriteLine(created
                 ? "Ponto de restauração do sistema criado."
                 : "Aviso: não foi possível criar o ponto de restauração do sistema "
-                  + "(o serviço de restauração do Windows pode estar desativado).");
+                  + "(a restauração do Windows pode estar desativada, ou já houve um ponto nas últimas 24 horas).");
         }
 
         // As opcoes da operacao sao resolvidas uma vez, antes de tudo: o

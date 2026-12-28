@@ -1,5 +1,22 @@
 # Novidades
 
+## Remover um programa não marca mais a pasta de outro
+
+- A pasta em que outro programa instalado mora aparece desmarcada, com o nome
+  dele. Antes, remover um jogo da Steam marcava a pasta inteira da Steam.
+- Para apagar mesmo assim, é preciso marcar a caixa do item e confirmar a
+  pergunta. "Marcar todos" e o modo rápido deixam essa pasta de fora.
+- A revisão avançada dos programas monitorados segue a mesma regra.
+- Os componentes COM que ficam no disco continuam registrados: só é
+  desregistrado o que vai mesmo ser apagado.
+
+## O ponto de restauração agora é criado de verdade
+
+- A opção de criar um ponto de restauração antes de desinstalar não criava
+  nada. Agora ela pede o ponto ao Windows e confere se ele apareceu.
+- Se o Windows não criar, o app avisa. Isso acontece com a restauração do
+  sistema desativada ou quando já houve um ponto nas últimas 24 horas.
+
 ## Distribuição no padrão dos apps Tranal
 
 - Cada PR mesclado publica uma versão nova (`vX.Y.Z`, a maior tag + 1), com o

@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using Microsoft.Win32;
+using Tranal.Uninstaller.Core.Discovery;
 using Tranal.Uninstaller.Core.Management;
 using Tranal.Uninstaller.Core.Tools;
 
@@ -91,13 +92,42 @@ public static class ComUnregister
     /// Desregistrar antes de apagar os arquivos e o que evita o registro
     /// orfao: uma DLL apagada com o registro apontando para ela deixa o
     /// Windows apontar para o nada.
+    ///
+    /// So entra a DLL que vai mesmo sair (<see cref="LeavingDlls"/>): a que
+    /// fica no disco continua em uso, pelo proprio programa ou por outro.
     /// </summary>
     /// <param name="folder">A pasta de instalacao do programa.</param>
-    public static IReadOnlyList<KeyValuePair<string, ManagementResult>> UnregisterFolder(string? folder)
+    /// <param name="leftovers">As sobras da remocao, com a marcacao do usuario.</param>
+    /// <param name="preserved">O filtro de tipo de arquivo da remocao.</param>
+    public static IReadOnlyList<KeyValuePair<string, ManagementResult>> UnregisterFolder(
+        string? folder, IEnumerable<LeftoverItem>? leftovers, FileTypeFilter? preserved = null)
     {
         if (string.IsNullOrWhiteSpace(folder)) return Array.Empty<KeyValuePair<string, ManagementResult>>();
 
-        return UnregisterAll(RegisteredDlls(folder));
+        return UnregisterAll(LeavingDlls(RegisteredDlls(folder), leftovers, preserved));
+    }
+
+    /// <summary>
+    /// Das DLLs registradas, as que a remocao vai apagar: as que estao em uma
+    /// pasta ou arquivo marcado que o motor nao vai recusar.
+    ///
+    /// Ficam de fora a pasta que outro programa usa e ninguem confirmou, o que
+    /// esta na lista de exclusoes e a pasta protegida do sistema.
+    /// </summary>
+    internal static IReadOnlyList<string> LeavingDlls(
+        IEnumerable<string> dlls, IEnumerable<LeftoverItem>? leftovers, FileTypeFilter? preserved = null)
+    {
+        var saem = (leftovers ?? Array.Empty<LeftoverItem>())
+            .Where(i => i.Selected && !i.NeedsSharedConfirmation)
+            .Where(i => i.Kind == "Pasta" && !SafetyRules.IsProtectedFolder(i.Path)
+                || i.Kind == "Arquivo" && preserved?.IsPreserved(i.Path) != true)
+            .Select(i => PathUtil.Normalize(i.Path))
+            .ToList();
+
+        return dlls
+            .Where(dll => !ExcludeList.Current.ContainsPath(dll))
+            .Where(dll => saem.Any(caminho => SharedReferenceCounter.IsInside(dll, caminho)))
+            .ToList();
     }
 
     /// <summary>

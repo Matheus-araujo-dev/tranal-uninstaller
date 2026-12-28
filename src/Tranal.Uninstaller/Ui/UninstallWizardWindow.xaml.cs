@@ -1009,7 +1009,7 @@ public partial class UninstallWizardWindow : Window
         // arquivos e o que evita o registro orfao (o Windows apontando para
         // uma DLL que nao existe mais). A regra mora no nucleo; aqui so
         // consulta e conta.
-        var com = DesregistrarCom();
+        var com = DesregistrarCom(options.FileTypeFilter);
 
         _report = await Task.Run(() =>
             UninstallEngine.RemoveLeftovers(_leftovers, options, _fullRegistryBackup));
@@ -1285,8 +1285,13 @@ public partial class UninstallWizardWindow : Window
     /// <summary>Altera a marcacao de todos os itens da lista de sobras.</summary>
     private void SetAllSelected(bool selected)
     {
+        // A pasta que outro programa usa fica de fora do "marcar todos": ela
+        // so e marcada na propria caixa, com a confirmacao dela.
         foreach (var item in _leftovers)
-            item.Selected = selected;
+        {
+            if (!selected) item.SharedConfirmed = false;
+            item.Selected = selected && !item.NeedsSharedConfirmation;
+        }
 
         // LeftoverItem nao avisa mudancas de propriedade: o refresh refaz as
         // ligacoes da lista para as caixas de marcacao acompanharem a escolha.
@@ -1365,9 +1370,10 @@ public partial class UninstallWizardWindow : Window
     /// instalacao de cada programa removido.
     ///
     /// A regra mora no nucleo (<see cref="ComUnregister.UnregisterFolder"/>):
-    /// aqui so conta o que aconteceu.
+    /// aqui so conta o que aconteceu. A DLL que vai ficar no disco, como a da
+    /// pasta que outro programa usa, continua registrada.
     /// </summary>
-    private (int Desregistrados, int Falhas) DesregistrarCom()
+    private (int Desregistrados, int Falhas) DesregistrarCom(FileTypeFilter? preservados)
     {
         var desregistrados = 0;
         var falhas = 0;
@@ -1377,7 +1383,7 @@ public partial class UninstallWizardWindow : Window
             var pasta = program.InstallLocation;
             if (string.IsNullOrWhiteSpace(pasta)) continue;
 
-            foreach (var resultado in ComUnregister.UnregisterFolder(pasta))
+            foreach (var resultado in ComUnregister.UnregisterFolder(pasta, _leftovers, preservados))
             {
                 if (resultado.Value.Success) desregistrados++;
                 else falhas++;

@@ -63,7 +63,17 @@ public static class LeftoverLabels
         LeftoverReason.InstallerLog => "Common.Reason.InstallerLog",
         LeftoverReason.StartupEntry => "Common.Reason.StartupEntry",
         LeftoverReason.WindowsUpdateFolder => "Common.Reason.WindowsUpdateFolder",
+        LeftoverReason.UsedByOtherProgram => "Common.Reason.UsedByOtherProgram",
         LeftoverReason.Unknown => "Common.Reason.Unknown",
         _ => "Common.Reason.Unknown",
     });
+
+    /// <summary>
+    /// "usada também por: Steam, Core Keeper": os outros programas da pasta.
+    /// Mostra ate tres nomes, porque uma pasta de fabricante pode ter dezenas.
+    /// </summary>
+    /// <param name="names">Os nomes dos outros programas.</param>
+    public static string UsedBy(IReadOnlyList<string> names) => Loc.Get(
+        "Leftover.UsedBy",
+        string.Join(", ", names.Take(3)) + (names.Count > 3 ? $" (+{names.Count - 3})" : string.Empty));
 }
