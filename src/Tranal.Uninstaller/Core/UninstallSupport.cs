@@ -1616,20 +1616,51 @@ public static class UninstallEngine
     {
         try
         {
-            var scope = new System.Management.ManagementScope(@"\\.\root\cimv2");
-            scope.Connect();
-            using var restore = new System.Management.ManagementClass(
-                scope, new System.Management.ManagementPath("SystemRestore"), null);
-
-            var parameters = restore.GetMethodParameters("Create");
-            parameters["Description"] = description;
-            parameters["RestorePointType"] = 12; // MODIFIED_SETTINGS
-
-            var result = restore.InvokeMethod("Create", parameters, null);
-            return Convert.ToUInt32(result["ReturnValue"]) == 0;
+            var antes = UltimoPontoDeRestauracao();
+            using var pedido = PedidoDePontoDeRestauracao(description);
+            using var restore = ClasseDeRestauracao();
+            using var result = restore.InvokeMethod("CreateRestorePoint", pedido, null);
+            return PontoFoiCriado(Convert.ToUInt32(result["ReturnValue"]), antes, UltimoPontoDeRestauracao());
         }
         catch { return false; }
     }
+
+    // A classe do Windows fica em root\default, nao em root\cimv2, e o metodo e CreateRestorePoint.
+    private static System.Management.ManagementClass ClasseDeRestauracao() => new(
+        new System.Management.ManagementScope(@"\\.\root\default"),
+        new System.Management.ManagementPath("SystemRestore"), null);
+
+    /// <summary>Monta o pedido do ponto; nao cria nada.</summary>
+    internal static System.Management.ManagementBaseObject PedidoDePontoDeRestauracao(string description)
+    {
+        using var restore = ClasseDeRestauracao();
+        var parameters = restore.GetMethodParameters("CreateRestorePoint");
+        parameters["Description"] = description;
+        parameters["RestorePointType"] = 12u; // MODIFY_SETTINGS
+        parameters["EventType"] = 100u;       // BEGIN_SYSTEM_CHANGE
+        return parameters;
+    }
+
+    /// <summary>Numero do ponto mais novo, ou null quando o PC nao tem nenhum.</summary>
+    private static uint? UltimoPontoDeRestauracao()
+    {
+        using var restore = ClasseDeRestauracao();
+        using var pontos = restore.GetInstances();
+        uint? ultimo = null;
+        foreach (var ponto in pontos)
+            using (ponto)
+            {
+                var numero = Convert.ToUInt32(ponto["SequenceNumber"]);
+                if (ultimo is null || numero > ultimo) ultimo = numero;
+            }
+        return ultimo;
+    }
+
+    /// <summary>
+    /// O retorno 0 nao basta: se ja houve um ponto nas ultimas 24 horas, o Windows aceita o pedido e nao cria outro.
+    /// </summary>
+    internal static bool PontoFoiCriado(uint retorno, uint? antes, uint? depois)
+        => retorno == 0 && depois is not null && (antes is null || depois > antes);
 
     /// <summary>
     /// Remove os restos selecionados e devolve o relatorio detalhado.

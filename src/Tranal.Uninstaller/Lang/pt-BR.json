@@ -133,7 +133,7 @@
     "Wizard.Finish":  "Concluir",
     "Wizard.Cancel":  "Cancelar",
     "Wizard.NoBuiltIn":  "O programa não possui desinstalador nativo registrado.",
-    "Wizard.RestorePointFailed":  "Não foi possível criar o ponto de restauração (o serviço de restauração do Windows pode estar desativado).",
+    "Wizard.RestorePointFailed":  "Não foi possível criar o ponto de restauração (a restauração do Windows pode estar desativada, ou já houve um ponto nas últimas 24 horas).",
     "Tool.Autorun.Title":  "Gerenciador de Autorun",
     "Tool.Autorun.Run":  "Chaves de execução automática",
     "Tool.Autorun.Services":  "Serviços",

@@ -133,7 +133,7 @@
     "Wizard.Finish":  "Finish",
     "Wizard.Cancel":  "Cancel",
     "Wizard.NoBuiltIn":  "The program has no registered built-in uninstaller.",
-    "Wizard.RestorePointFailed":  "The restore point could not be created (the Windows Restore service may be disabled).",
+    "Wizard.RestorePointFailed":  "The restore point could not be created (Windows System Restore may be disabled, or a point was already created in the last 24 hours).",
     "Tool.Autorun.Title":  "Autorun Manager",
     "Tool.Autorun.Run":  "Run keys",
     "Tool.Autorun.Services":  "Services",
