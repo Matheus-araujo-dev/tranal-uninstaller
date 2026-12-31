@@ -104,7 +104,7 @@ public static class ThemeSkinCatalog
         {
             Id = "Slate",
             DisplayName = "Ardosia",
-            Description = "Um tema escuro de tom azulado, para telas com muito texto.",
+            Description = "Um grafite neutro com destaque dourado, para telas com muito texto.",
             IsDark = true,
         },
         new ThemeSkin
@@ -331,18 +331,18 @@ public static class ThemePalettes
     {
         Colors = new Dictionary<ThemeColorRole, string>
         {
-            [ThemeColorRole.Background] = "#FF0F151C",
-            [ThemeColorRole.Panel] = "#FF0B1016",
-            [ThemeColorRole.Header] = "#FF0B1016",
-            [ThemeColorRole.Text] = "#FFE8EEF5",
-            [ThemeColorRole.MutedText] = "#FF8A9BB0",
-            [ThemeColorRole.Selection] = "#FF1F2C3B",
+            [ThemeColorRole.Background] = "#FF141414",
+            [ThemeColorRole.Panel] = "#FF0F0F0F",
+            [ThemeColorRole.Header] = "#FF0F0F0F",
+            [ThemeColorRole.Text] = "#FFEDEDED",
+            [ThemeColorRole.MutedText] = "#FF999999",
+            [ThemeColorRole.Selection] = "#FF2A2A2A",
             [ThemeColorRole.SelectionText] = "#FFFFFFFF",
-            [ThemeColorRole.Accent] = "#FF8FC4F0",
-            [ThemeColorRole.Border] = "#FF1C2733",
-            [ThemeColorRole.Button] = "#FF141C25",
-            [ThemeColorRole.CommandButtonText] = "#FFE8EEF5",
-            [ThemeColorRole.DialogBackground] = "#FF0B1016",
+            [ThemeColorRole.Accent] = "#FFE8B923",
+            [ThemeColorRole.Border] = "#FF262626",
+            [ThemeColorRole.Button] = "#FF1B1B1B",
+            [ThemeColorRole.CommandButtonText] = "#FFEDEDED",
+            [ThemeColorRole.DialogBackground] = "#FF0F0F0F",
         },
     };
 
@@ -356,7 +356,7 @@ public static class ThemePalettes
             [ThemeColorRole.Header] = "#FF000000",
             [ThemeColorRole.Text] = "#FFFFFFFF",
             [ThemeColorRole.MutedText] = "#FFD0D0D0",
-            [ThemeColorRole.Selection] = "#FF0000AA",
+            [ThemeColorRole.Selection] = "#FF6B5000",
             [ThemeColorRole.SelectionText] = "#FFFFFFFF",
             [ThemeColorRole.Accent] = "#FFFFFF00",
             [ThemeColorRole.Border] = "#FFFFFFFF",

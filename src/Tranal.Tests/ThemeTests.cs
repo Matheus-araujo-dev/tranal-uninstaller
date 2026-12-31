@@ -1,3 +1,8 @@
+using Tranal.Uninstaller.Core.Appearance;
+using System.Linq;
+using System.IO;
+using System.Collections.Generic;
+using System;
 using System.Text.RegularExpressions;
 using Xunit;
 
@@ -81,7 +86,7 @@ public class ThemeTests
 
     /// <summary>
     /// Fora dos dicionarios de tema, nenhuma cor de texto pode ser fixa:
-    /// ela nao acompanha a troca de tema. O branco sobre azul (botao
+    /// ela nao acompanha a troca de tema. O texto sobre dourado (botao
     /// selecionado) vive dentro do proprio dicionario e continua valido.
     /// </summary>
     [Fact]
@@ -208,5 +213,61 @@ public class ThemeTests
             dir = dir.Parent;
         }
         return null;
+    }
+
+    /// <summary>
+    /// A paleta oficial: preto, branco, cinza, amarelo e dourado; vermelho so
+    /// em erro e verde so em sucesso. Azul, roxo e cinza azulado nao entram.
+    /// </summary>
+    [Fact]
+    public void NenhumaCorDaInterfaceSaiDaPaletaOficial()
+    {
+        var raiz = AppContext.BaseDirectory;
+        while (!Directory.Exists(Path.Combine(raiz, "src", "Tranal.Uninstaller", "Themes")))
+            raiz = Path.GetDirectoryName(raiz) ?? throw new DirectoryNotFoundException("src");
+
+        var fontes = Directory.EnumerateFiles(
+                Path.Combine(raiz, "src", "Tranal.Uninstaller"), "*.*", SearchOption.AllDirectories)
+            .Where(f => f.EndsWith(".xaml", StringComparison.Ordinal) || f.EndsWith(".cs", StringComparison.Ordinal))
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
+
+        var fora = new List<string>();
+        var lidas = 0;
+
+        foreach (var arquivo in fontes)
+        {
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(
+                File.ReadAllText(arquivo), "[\">:]\\s*#(?:[0-9A-Fa-f]{2})?([0-9A-Fa-f]{6})\\b"))
+            {
+                lidas++;
+                var hex = m.Groups[1].Value;
+                var r = Convert.ToInt32(hex[..2], 16);
+                var g = Convert.ToInt32(hex[2..4], 16);
+                var b = Convert.ToInt32(hex[4..], 16);
+
+                // O azul nunca pode ser o canal mais forte: e o que pega azul,
+                // roxo e o cinza que puxa para o azul.
+                if (b > Math.Max(r, g)) fora.Add($"{Path.GetFileName(arquivo)}: #{hex}");
+            }
+        }
+
+        Assert.True(lidas > 100, $"so {lidas} cores lidas: a busca quebrou");
+        Assert.Empty(fora);
+    }
+
+    /// <summary>No modo daltonico, cada par de sinais se separa pelo brilho.</summary>
+    [Theory]
+    [InlineData(ColorVisionMode.Protanopia)]
+    [InlineData(ColorVisionMode.Deuteranopia)]
+    [InlineData(ColorVisionMode.Tritanopia)]
+    public void ModoDaltonicoSeparaTodosOsSinaisPeloBrilho(ColorVisionMode modo)
+    {
+        var cores = HighlightPalette.All.Select(k => ColorBlindPalette.HighlightHexOf(k, modo)).ToList();
+
+        for (var i = 0; i < cores.Count; i++)
+            for (var j = i + 1; j < cores.Count; j++)
+                Assert.True(ColorBlindPalette.DistinguishesByLuminance(cores[i], cores[j], 0.12),
+                    $"{cores[i]} x {cores[j]}");
     }
 }
