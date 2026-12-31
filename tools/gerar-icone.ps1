@@ -8,7 +8,7 @@
 # Saida: src\Tranal.Uninstaller\Assets\Tranal.ico
 #
 # O desenho: um quadrado arredondado com gradiente (o "cartao" do programa) e
-# dentro dele uma lixeira em branco, geometrica e sem detalhe fino — e o que
+# dentro dele uma lixeira em dourado, geometrica e sem detalhe fino — e o que
 # continua legivel a 16 pixels, que e onde o icone costuma ser pior.
 #
 # Nota de sintaxe: aqui as constructions usam "::new(...)" e nao
@@ -54,22 +54,22 @@ function New-Badge {
     $brush = [System.Drawing.Drawing2D.LinearGradientBrush]::new(
         [System.Drawing.Point]::new(0, 0),
         [System.Drawing.Point]::new(0, $Tamanho),
-        [System.Drawing.Color]::FromArgb(255, 58, 140, 255),
-        [System.Drawing.Color]::FromArgb(255, 14, 79, 168))
+        [System.Drawing.Color]::FromArgb(255, 58, 58, 58),
+        [System.Drawing.Color]::FromArgb(255, 10, 10, 10))
     $g.FillPath($brush, $caminho)
 
-    # --- a lixeira, em branco ---
-    $branco = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255, 255, 255, 255))
+    # --- a lixeira, em dourado ---
+    $dourado = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255, 232, 185, 35))
 
     # tampa
     $tampaL = $f * 0.24
     $tampaR = $f * 0.76
-    $g.FillRectangle($branco, $tampaL, $f * 0.30, $tampaR - $tampaL, $f * 0.085)
+    $g.FillRectangle($dourado, $tampaL, $f * 0.30, $tampaR - $tampaL, $f * 0.085)
 
     # alca
     $alcaL = $f * 0.41
     $alcaR = $f * 0.59
-    $g.FillRectangle($branco, $alcaL, $f * 0.205, $alcaR - $alcaL, $f * 0.075)
+    $g.FillRectangle($dourado, $alcaL, $f * 0.205, $alcaR - $alcaL, $f * 0.075)
 
     # corpo (trapezio)
     $corpo = [System.Drawing.Drawing2D.GraphicsPath]::new()
@@ -79,11 +79,11 @@ function New-Badge {
         [System.Drawing.PointF]::new($f * 0.645, $f * 0.805),
         [System.Drawing.PointF]::new($f * 0.355, $f * 0.805)
     ))
-    $g.FillPath($branco, $corpo)
+    $g.FillPath($dourado, $corpo)
 
     # frestas: so a partir de 24 px, abaixo disso viraria borra
     if ($Tamanho -ge 24) {
-        $fresta = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255, 14, 79, 168))
+        $fresta = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255, 20, 20, 20))
         $g.FillRectangle($fresta, $f * 0.415, $f * 0.49, $f * 0.05, $f * 0.235)
         $g.FillRectangle($fresta, $f * 0.535, $f * 0.49, $f * 0.05, $f * 0.235)
     }

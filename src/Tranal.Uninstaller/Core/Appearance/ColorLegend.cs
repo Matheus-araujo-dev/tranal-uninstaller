@@ -62,8 +62,8 @@ public static class ColorLegend
     /// </summary>
     private static readonly string[] Palette =
     {
-        "#4E79A7", "#F28E2B", "#59A14F", "#E15759", "#B07AA1", "#76B7B2",
-        "#EDC948", "#9C755F", "#BAB0AC", "#8CD17D", "#D37295", "#A0CBE8",
+        "#E8B923", "#8C8C8C", "#856400", "#D9D9D9", "#F5DC8C", "#5F5F5F",
+        "#B8860B", "#B3B3B3", "#5C4700", "#F5F5F5", "#D1B45A", "#3A3A3A",
     };
 
     /// <summary>

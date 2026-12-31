@@ -27,10 +27,10 @@ public enum ColorVisionMode
 ///
 /// O par vermelho/verde e o sinal mais usado da interface (perigo x
 /// sucesso) e e justamente o par que quem tem deuteranopia ou protanopia
-/// nao distingue. Aqui o par vira laranja x azul, que se distingue em
-/// qualquer deficiencia de visao de cores — e cada cor ganha um
-/// luminancia diferente, para que o brilho seja o segundo sinal quando a
-/// cor nao basta.
+/// nao distingue. As cores continuam na paleta oficial (vermelho so em erro,
+/// verde so em sucesso, sem azul), mas cada sinal ganha um brilho bem
+/// diferente dos outros: o vermelho fica escuro e o verde fica claro. E o
+/// brilho, e nao o matiz, que separa as cores para quem usa este modo.
 ///
 /// A regra mora aqui, em um lugar so: o tema e o realce da lista consomem
 /// esta paleta e nunca escolhem a cor por conta propria.
@@ -47,15 +47,15 @@ public static class ColorBlindPalette
     public const string StandardSuccess = "#FF4CAF50";
 
     /// <summary>A cor de realce do destaque, no modo padrao.</summary>
-    public const string StandardAccent = "#FF4C9AFF";
+    public const string StandardAccent = "#FFB8860B";
 
     /// <summary>
     /// As cores de realce por modo, em ordem: aviso, perigo, sucesso,
     /// destaque.
     ///
-    /// O par perigo x sucesso e laranja x azul (e nao vermelho x verde) em
-    /// protanopia e deuteranopia; em tritanopia, que confunde azul e
-    /// amarelo, o par e vermelho x verde com luminancias bem diferentes.
+    /// Os modos adaptados usam a mesma lista porque ela se separa pelo
+    /// brilho, que nenhuma das tres deficiencias altera; um teste mede a
+    /// distancia de cada par.
     /// </summary>
     private static readonly Dictionary<ColorVisionMode, string[]> HighlightColors = new()
     {
@@ -63,13 +63,13 @@ public static class ColorBlindPalette
             new[] { StandardWarning, StandardDanger, StandardSuccess, StandardAccent },
 
         [ColorVisionMode.Protanopia] =
-            new[] { "#FFE14D", "#FF7A1A", "#2E7BE0", "#6C3FD1" },
+            new[] { "#C9A227", "#D84343", "#A5E8A9", "#F5F5F5" },
 
         [ColorVisionMode.Deuteranopia] =
-            new[] { "#FFE14D", "#FF7A1A", "#2E7BE0", "#6C3FD1" },
+            new[] { "#C9A227", "#D84343", "#A5E8A9", "#F5F5F5" },
 
         [ColorVisionMode.Tritanopia] =
-            new[] { "#F0E14D", "#FF8080", "#1E8A3C", "#D060FF" },
+            new[] { "#C9A227", "#D84343", "#A5E8A9", "#F5F5F5" },
     };
 
     /// <summary>
@@ -78,9 +78,9 @@ public static class ColorBlindPalette
     private static readonly Dictionary<ColorVisionMode, string> AccentColors = new()
     {
         [ColorVisionMode.Standard] = StandardAccent,
-        [ColorVisionMode.Protanopia] = "#6C3FD1",
-        [ColorVisionMode.Deuteranopia] = "#6C3FD1",
-        [ColorVisionMode.Tritanopia] = "#D060FF",
+        [ColorVisionMode.Protanopia] = "#856400",
+        [ColorVisionMode.Deuteranopia] = "#856400",
+        [ColorVisionMode.Tritanopia] = "#856400",
     };
 
     /// <summary>

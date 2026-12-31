@@ -31,7 +31,7 @@
   <SolidColorBrush x:Key="PopupBorderBrush" Color="#FFFFFFFF" />
   <SolidColorBrush x:Key="HoverBrush" Color="#FF2A2A2A" />
   <SolidColorBrush x:Key="PressedBrush" Color="#FF3A3A3A" />
-  <SolidColorBrush x:Key="SelectionBrush" Color="#FF0000AA" />
+  <SolidColorBrush x:Key="SelectionBrush" Color="#FF6B5000" />
   <SolidColorBrush x:Key="SelectionTextBrush" Color="#FFFFFFFF" />
   <SolidColorBrush x:Key="AccentBrush" Color="#FFFFFF00" />
 
